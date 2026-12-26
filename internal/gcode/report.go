@@ -6,6 +6,7 @@ const (
 	SlicerUnknown Slicer = "unknown"
 	SlicerPrusa   Slicer = "PrusaSlicer"
 	SlicerOrca    Slicer = "OrcaSlicer"
+	SlicerBambu   Slicer = "BambuStudio"
 )
 
 type Report struct {

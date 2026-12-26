@@ -13,10 +13,12 @@ import (
 	"github.com/bwees/orca-prusa-profiles/internal/domain"
 	"github.com/bwees/orca-prusa-profiles/internal/repository/bundleconfig"
 	"github.com/bwees/orca-prusa-profiles/internal/repository/orcatree"
+	"github.com/bwees/orca-prusa-profiles/internal/repository/profiletree"
 	"github.com/bwees/orca-prusa-profiles/internal/repository/report"
 	"github.com/bwees/orca-prusa-profiles/internal/repository/slicer"
 	"github.com/bwees/orca-prusa-profiles/internal/service/compare"
 	"github.com/bwees/orca-prusa-profiles/internal/service/convert"
+	"github.com/bwees/orca-prusa-profiles/internal/service/treesync"
 	"github.com/bwees/orca-prusa-profiles/internal/service/verify"
 )
 
@@ -33,19 +35,26 @@ type Controller struct {
 	converter *convert.Service
 	comparer  *compare.Service
 	verifier  *verify.Service
+
+	profileTrees *profiletree.Repository
+	syncer       *treesync.Service
 }
 
 func New(readers []BundleReader, configs *bundleconfig.Repository, trees *orcatree.Repository, reports *report.Repository,
 	converter *convert.Service, comparer *compare.Service, verifier *verify.Service,
+	profileTrees *profiletree.Repository, syncer *treesync.Service,
 ) *Controller {
 	byExtension := map[string]BundleReader{}
 	for _, reader := range readers {
 		byExtension[reader.Extension()] = reader
 	}
-	return &Controller{readers: byExtension, configs: configs, trees: trees, reports: reports, converter: converter, comparer: comparer, verifier: verifier}
+	return &Controller{
+		readers: byExtension, configs: configs, trees: trees, reports: reports, converter: converter, comparer: comparer, verifier: verifier,
+		profileTrees: profileTrees, syncer: syncer,
+	}
 }
 
-const usage = "usage: orca-profiles convert|verify [flags]"
+const usage = "usage: orca-profiles convert|verify|sync|verify-sync [flags]"
 
 func (c *Controller) Run(ctx context.Context, arguments []string) error {
 	if len(arguments) == 0 {
@@ -56,6 +65,10 @@ func (c *Controller) Run(ctx context.Context, arguments []string) error {
 		return c.convert(arguments[1:])
 	case "verify":
 		return c.verify(ctx, arguments[1:])
+	case "sync":
+		return c.sync(arguments[1:])
+	case "verify-sync":
+		return c.verifySync(ctx, arguments[1:])
 	default:
 		return fmt.Errorf("unknown command %q\n%s", arguments[0], usage)
 	}

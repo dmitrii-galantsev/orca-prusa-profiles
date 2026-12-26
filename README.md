@@ -4,6 +4,8 @@
 
 This tool converts PrusaSlicer profile bundles to an OrcaSlicer vendor directory. It reads the INI bundles of PrusaSlicer 2 and the YAML bundles of PrusaSlicer 3. It then slices a test model with the two slicers and compares the G-code.
 
+It also updates the Bambu Lab profiles of OrcaSlicer from BambuStudio. See [Bambu Lab printers](#bambu-lab-printers).
+
 ## Use
 
 Install [mise](https://mise.jdx.dev), Python 3 and Git. Then run:
@@ -103,6 +105,56 @@ OrcaSlicer has no equal setting in these cases, or its engine works differently:
 - **Prime tower:** PrusaSlicer keeps the last acceleration on the tower. OrcaSlicer uses the default acceleration.
 - **Chamber:** The CORE One without INDX also waits for a chamber temperature above 35 °C without a minimum. PrusaSlicer waits only with a minimum. Prusament filaments wait as in PrusaSlicer.
 - **Soluble supports:** OrcaSlicer labels the lowest interface layer as support.
+
+## Bambu Lab printers
+
+BambuStudio and OrcaSlicer use the same profile format, and OrcaSlicer has its own edits in the Bambu Lab profiles. Thus the tool does not convert these profiles. It makes a three-way merge.
+
+```sh
+mise run bambu-sources   # get the BambuStudio and OrcaSlicer profiles
+mise run bambu-sync      # write the merged profiles into build/orca-bambu
+mise run bambu-verify    # compare the two slicers, with the binaries in BAMBU_STUDIO and ORCA_SLICER
+```
+
+- `BAMBU_REF=<commit>` gets a different version of BambuStudio.
+- `mise run bambu-verify -- -names H2C` slices one printer family. `-focus print` and `-focus filament` slice each process and each filament.
+- `build/bambu-report` contains `summary.md`, one file for each printer, and `kept.md` with the edits of OrcaSlicer.
+
+| Input | Content |
+|---|---|
+| Base | BambuStudio at the last synchronization (`base_commit`) |
+| Source | BambuStudio now |
+| Target | OrcaSlicer now |
+
+- **Only BambuStudio changed a value:** the merge uses it.
+- **Only OrcaSlicer changed a value:** the merge keeps it.
+- **The two changed a value:** the synchronization stops until `resolutions` contains a decision with a reason.
+- **An unknown setting, enumeration value or G-code placeholder stops the synchronization.** OrcaSlicer ignores these names silently.
+- **The merge also compares the inherited values.** When one slicer moved a value to a parent preset, the preset keeps its correct value.
+- **A preset that BambuStudio removed needs a replacement.** The replacement gets the old name in `renamed_from`.
+
+`bundles/bambu.yaml` contains the data:
+
+| Key | Function |
+|---|---|
+| `base_commit` | BambuStudio commit of the last synchronization. Change it when OrcaSlicer merges the result |
+| `excluded_models` | Printers that are not included, with a reason |
+| `resolutions` | The side to use for a conflict, with a reason |
+| `removed_presets` | Replacement for a preset that BambuStudio removed |
+| `removed_items` | Items of a list that OrcaSlicer does not have |
+| `renamed_settings` | Old names that OrcaSlicer changes when it loads a profile |
+| `unsupported_settings` | Settings that OrcaSlicer does not have, with a reason |
+| `placeholders` | G-code variables that are not in the existing profiles |
+
+Known differences between BambuStudio and OrcaSlicer:
+
+- **Arc fitting:** BambuStudio switches it off for the printers whose firmware plans curves, and still writes arcs for lifts and supports. OrcaSlicer then writes a spiral lift as short lines. The estimated print time increases when a print has many lifts.
+- **Overhangs:** BambuStudio has overhang speeds for each filament and a speed for walls fully in the air. OrcaSlicer uses the speeds of the process.
+- **Cooling:** the two slicers slow down a short layer differently. With the same `slow_down_layer_time`, OrcaSlicer prints some walls and infill faster.
+- **Flow limit:** OrcaSlicer applies the flow ratio before `filament_max_volumetric_speed`. BambuStudio does not. The difference is large only for foaming filaments, for example PLA Aero with a flow ratio of 0.6. OrcaSlicer prints it 67% faster.
+- **Prime tower and purge:** the two slicers calculate different volumes, mostly for small nozzles.
+- **Command line of BambuStudio:** it stops with a segmentation fault for two filaments without colors. The verification sets the colors.
+- **Command line of OrcaSlicer:** it puts the prime tower outside the area of the two nozzles of the H2C, H2D and X2D. The verification sets the position.
 
 ## Development
 

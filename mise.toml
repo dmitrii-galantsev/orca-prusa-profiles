@@ -4,6 +4,7 @@ go = "1.27.5"
 [env]
 PRUSA_SLICER = "{{ get_env(name='PRUSA_SLICER', default='prusa-slicer') }}"
 ORCA_SLICER = "{{ get_env(name='ORCA_SLICER', default='orca-slicer') }}"
+BAMBU_STUDIO = "{{ get_env(name='BAMBU_STUDIO', default='bambu-studio') }}"
 
 [tasks.sources]
 description = "Get the PrusaSlicer bundles and the OrcaSlicer profiles"
@@ -47,6 +48,53 @@ set -euo pipefail
 bundle=$(find build/bundles/PrusaResearch -name '*.ini' | sort -V | tail -1)
 go run ./cmd/orca-profiles verify -source "$bundle" -profiles build/orca/resources/profiles -links build/links.json \
   -output build/verification -prusa-slicer "$PRUSA_SLICER" -orca-slicer "$ORCA_SLICER" "$@"
+'''
+
+[tasks.bambu-sources]
+description = "Get the BambuStudio profiles, now and at the last synchronization, and the OrcaSlicer profiles"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+get() {
+  test -d "build/$1" || git clone --quiet --depth 1 --filter=blob:none --no-checkout --branch "$3" "$2" "build/$1"
+  git -C "build/$1" sparse-checkout set --no-cone "${@:5}"
+  git -C "build/$1" fetch --quiet --depth 1 origin "$4"
+  git -C "build/$1" checkout --quiet --force FETCH_HEAD
+}
+mkdir -p build
+base=$(sed -n 's/^base_commit: *//p' bundles/bambu.yaml)
+bambu=https://github.com/bambulab/BambuStudio.git
+orca=https://github.com/OrcaSlicer/OrcaSlicer.git
+get bambu "$bambu" master "${BAMBU_REF:-master}" /resources/profiles/BBL.json /resources/profiles/BBL/
+get bambu-base "$bambu" master "$base" /resources/profiles/BBL.json /resources/profiles/BBL/
+get orca-bambu "$orca" main main /scripts/ /resources/profiles/ /resources/printers/ /resources/info/ /src/libslic3r/ /src/slic3r/GUI/Tab.cpp /docs/
+get orca-2.4.2 "$orca" v2.4.2 v2.4.2 /resources/profiles/
+'''
+
+[tasks.bambu-sync]
+description = "Merge the BambuStudio changes into build/orca-bambu"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+git -C build/orca-bambu checkout --quiet -- resources
+git -C build/orca-bambu clean -fdq resources
+go run ./cmd/orca-profiles sync -base build/bambu-base/resources/profiles -source build/bambu/resources/profiles \
+  -profiles build/orca-bambu/resources/profiles -report build/bambu-report
+cd build/orca-bambu
+for command in fix-variant normalize update-index generate-id; do
+  python3 scripts/orca_profile_tool.py "$command" --vendor BBL | tail -1
+done
+python3 scripts/orca_profile_tool.py legacy-compat --base ../orca-2.4.2/resources/profiles
+python3 scripts/orca_profile_tool.py check | tail -5
+'''
+
+[tasks.bambu-verify]
+description = "Slice with BambuStudio and OrcaSlicer and compare the G-code"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+go run ./cmd/orca-profiles verify-sync -source build/bambu/resources/profiles -profiles build/orca-bambu/resources/profiles \
+  -output build/bambu-verification -bambu-studio "$BAMBU_STUDIO" -orca-slicer "$ORCA_SLICER" "$@"
 '''
 
 [tasks.test]

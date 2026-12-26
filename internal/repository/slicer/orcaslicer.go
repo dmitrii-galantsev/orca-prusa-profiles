@@ -32,11 +32,17 @@ func (s *OrcaSlicer) Slice(ctx context.Context, presets map[domain.Kind]domain.T
 			return "", err
 		}
 	}
+	return sliceFiles(ctx, s.binary, paths, filamentCount, model, directory)
+}
+
+// sliceFiles uses the command line that OrcaSlicer has from BambuStudio.
+func sliceFiles(ctx context.Context, binary string, paths map[domain.Kind]string, filamentCount int, model, directory string, options ...string) (string, error) {
 	filaments := strings.TrimSuffix(strings.Repeat(paths[domain.KindFilament]+";", filamentCount), ";")
 	data := filepath.Join(directory, orcaData)
 	if err := os.MkdirAll(data, folderPermission); err != nil {
 		return "", err
 	}
-	return filepath.Join(directory, orcaOutput), run(ctx, s.binary, "--datadir", data, "--debug", "2", "--slice", "0", "--arrange", "1",
-		"--load-settings", paths[domain.KindPrinter]+";"+paths[domain.KindPrint], "--load-filaments", filaments, "--outputdir", directory, model)
+	arguments := append([]string{"--datadir", data, "--debug", "2", "--slice", "0", "--arrange", "1",
+		"--load-settings", paths[domain.KindPrinter] + ";" + paths[domain.KindPrint], "--load-filaments", filaments, "--outputdir", directory}, options...)
+	return filepath.Join(directory, orcaOutput), run(ctx, binary, append(arguments, model)...)
 }

@@ -33,10 +33,11 @@ func decode[T any](content []byte) map[string]T {
 }
 
 type OrcaOption struct {
-	Type              string `json:"type"`
-	Scope             string `json:"scope"`
-	Nullable          bool   `json:"nullable"`
-	ValuesPerExtruder int    `json:"values_per_extruder"`
+	Type              string   `json:"type"`
+	Scope             string   `json:"scope"`
+	Nullable          bool     `json:"nullable"`
+	ValuesPerExtruder int      `json:"values_per_extruder"`
+	Values            []string `json:"values"`
 }
 
 func (o OrcaOption) IsList() bool { return Option{Type: o.Type}.IsList() }

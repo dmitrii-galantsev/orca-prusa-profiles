@@ -1,0 +1,153 @@
+vendor: BBL
+
+# The BambuStudio commit of the last synchronization in OrcaSlicer (resources/profiles/BBL, #15851).
+# Change it to the synchronized commit when OrcaSlicer merges the result.
+base_commit: 804d93bb5de142c48c0dabedba87736ea9553206
+
+excluded_models:
+  - model: Bambu Lab H3C
+    reason: >-
+      OrcaSlicer needs values that BambuStudio does not have, for example `lane_feeds` and the nozzle type of each dock.
+      OrcaSlicer#18055 adds this printer by hand.
+  - model: Bambu Lab P3C
+    reason: >-
+      OrcaSlicer needs values that BambuStudio does not have, for example `lane_feeds` and the nozzle type of each lane.
+      OrcaSlicer#18012 adds this printer by hand.
+
+removed_presets:
+  - name: Bambu PLA Glow @BBL X2D 0.2 nozzle
+    replacement: Bambu PLA Glow @BBL X2D
+    reason: BambuStudio does not permit PLA Glow with a 0.2 mm nozzle.
+
+removed_items:
+  - setting: not_support_bed_type
+    item: 3D Effect Plate
+    reason: OrcaSlicer does not have this plate. It subtracts the number of items from the number of its plates, and an unknown item makes the plate list incorrect.
+
+resolutions:
+  - names: .*
+    setting: filament_dev_ams_drying_ams_limitations
+    take: bambu
+    reason: The list of BambuStudio has all the items of OrcaSlicer. OrcaSlicer ignores an AMS type that it does not know.
+  - names: ^Bambu Lab P2S
+    setting: machine_start_gcode
+    take: orca
+    reason: OrcaSlicer has its own nozzle wipe (#15967). A mix of the two sequences is not tested on a printer.
+
+placeholders: [initial_no_support_nozzle_id]
+
+# OrcaSlicer changes these names when it loads a profile (PrintConfigDef::handle_legacy).
+renamed_settings:
+  chamber_temperatures: chamber_temperature
+  extruder_clearance_max_radius: extruder_clearance_radius
+  machine_switch_extruder_time: machine_tool_change_time
+  solid_infill_filament: internal_solid_filament_id
+  sparse_infill_filament: sparse_infill_filament_id
+  wall_filament: outer_wall_filament_id
+  wall_infill_order: wall_sequence
+
+unsupported_settings:
+  - reason: OrcaSlicer ignores this setting. It has its own function or removed the setting.
+    settings: [adaptive_layer_height, internal_bridge_support_thickness, overhang_totally_speed, silent_mode, smooth_coefficient]
+  - reason: OrcaSlicer reads the value and does not use it.
+    settings: [image_bed_type]
+  - reason: The profiles set `reduce_infill_retraction`, which has two states and not three.
+    settings: [reduce_infill_retraction_mode]
+  - reason: OrcaSlicer has no filament value for the overhang speeds. The process value applies.
+    settings:
+      - filament_bridge_speed
+      - filament_enable_overhang_speed
+      - filament_overhang_1_4_speed
+      - filament_overhang_2_4_speed
+      - filament_overhang_3_4_speed
+      - filament_overhang_4_4_speed
+      - filament_overhang_totally_speed
+      - override_process_overhang_speed
+  - reason: OrcaSlicer has no filament value for the scarf seam. The process value applies.
+    settings: [filament_scarf_gap, filament_scarf_height, filament_scarf_length, filament_scarf_seam_type, override_filament_scarf_seam_setting, seam_slope_gap]
+  - reason: OrcaSlicer does not reduce the speed with the height of the print.
+    settings:
+      - enable_height_slowdown
+      - slowdown_end_acc
+      - slowdown_end_height
+      - slowdown_end_speed
+      - slowdown_start_acc
+      - slowdown_start_height
+      - slowdown_start_speed
+  - reason: OrcaSlicer has no compensation for circles.
+    settings:
+      - circle_compensation_manual_offset
+      - circle_compensation_speed
+      - counter_coef_1
+      - counter_coef_2
+      - counter_coef_3
+      - counter_limit_max
+      - counter_limit_min
+      - diameter_limit
+      - enable_circle_compensation
+      - hole_coef_1
+      - hole_coef_2
+      - hole_coef_3
+      - hole_limit_max
+      - hole_limit_min
+  - reason: OrcaSlicer does not have the 3D Effect Plate.
+    settings: [effect_plate_temp, effect_plate_temp_initial_layer]
+  - reason: OrcaSlicer has no separate speed or acceleration for this move.
+    settings: [travel_short_distance_acceleration, vertical_shell_speed, detect_floating_vertical_shell, z_direction_outwall_speed_continuous]
+  - reason: OrcaSlicer has a different prime tower for this function.
+    settings:
+      - default_wipe_tower_pos
+      - prime_tower_lift_height
+      - prime_tower_lift_speed
+      - prime_tower_max_speed
+      - prime_tower_wipe_distance
+      - prime_tower_wipe_speed
+  - reason: OrcaSlicer has no filament value for the change of the nozzle. The printer value applies.
+    settings: [filament_long_retractions_when_ec, filament_retraction_distances_when_ec, filament_pre_heating_enabled]
+  - reason: OrcaSlicer has a different option or no option for this cooling function.
+    settings: [cooling_perimeter_transition_distance, cooling_slowdown_logic, no_slow_down_for_cooling_on_outwalls, pre_start_fan_time]
+  - reason: OrcaSlicer does not have this infill or wall function.
+    settings:
+      - avoid_crossing_wall_includes_support
+      - embedding_wall_into_infill
+      - infill_instead_top_bottom_surfaces
+      - infill_rotate_step
+      - initial_layer_infill_line_width
+      - layer_time_smoothing
+      - layer_time_smoothing_threshold
+      - locked_skeleton_infill_pattern
+      - locked_skin_infill_pattern
+      - monotonic_travel_into_wall
+      - print_in_clockwise
+      - seam_embedded_headroom
+      - seam_placement_away_from_overhangs
+      - skirt_per_object
+      - sparse_infill_lattice_angle_1
+      - sparse_infill_lattice_angle_2
+  - reason: OrcaSlicer has different names and units for support ironing. The BambuStudio profiles do not use it.
+    settings: [enable_support_ironing, support_ironing_direction, support_ironing_inset, support_ironing_speed]
+  - reason: Only the time estimate of BambuStudio uses this value.
+    settings:
+      - ams_filament_load_time_ams
+      - ams_filament_load_time_ams_lite
+      - ams_filament_load_time_n3f_s
+      - ams_filament_unload_time_ams
+      - ams_filament_unload_time_ams_lite
+      - ams_filament_unload_time_n3f_s
+      - default_ams_type
+  - reason: BambuStudio shows this information or uses it for a check. It does not change the G-code of OrcaSlicer.
+    settings:
+      - bed_heat_soak_area
+      - bottom_texture_rect_longer_ignore_list
+      - extruder_height_gap
+      - filament_contact_safe
+      - filament_emission_safe
+      - filament_ingredients_safe
+      - filament_metal_stickiness
+      - filament_support_printable
+      - filament_velocity_adaptation_factor
+      - impact_strength_z
+      - right_icon_offset_bed
+      - support_side_panel_fan
+      - unprintable_filament_types
+      - use_rect_grid

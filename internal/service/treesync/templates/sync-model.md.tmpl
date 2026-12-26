@@ -1,0 +1,22 @@
+# {{.Model}}
+{{if .New}}
+## New presets
+{{range .New}}
+- {{.}}
+{{- end}}
+{{end}}{{if .Changes}}
+## Changed values
+
+| Setting | Before | After | Presets |
+|---|---|---|---|
+{{- range .Changes}}
+| `{{.Setting}}` | {{if isText .Before .After}}text{{else}}{{value .Before}}{{end}} | {{if isText .Before .After}}see below{{else}}{{value .After}}{{end}} | {{names .Presets}} |
+{{- end}}
+{{range .Changes}}{{if isText .Before .After}}
+### `{{.Setting}}`
+
+{{names .Presets}}
+
+```diff
+{{diff .Before .After}}```
+{{end}}{{end}}{{end}}

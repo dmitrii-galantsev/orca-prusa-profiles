@@ -13,7 +13,15 @@ type Repository struct{}
 func New() *Repository { return &Repository{} }
 
 func (r *Repository) Read(path string) (domain.Profile, error) {
-	var profile domain.Profile
+	return read[domain.Profile](path)
+}
+
+func (r *Repository) ReadSync(path string) (domain.SyncProfile, error) {
+	return read[domain.SyncProfile](path)
+}
+
+func read[T any](path string) (T, error) {
+	var profile T
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return profile, err

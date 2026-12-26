@@ -1,0 +1,61 @@
+# {{.Tree.Vendor}} profile synchronization
+
+- **BambuStudio profile version:** {{.Source}}
+- **Last synchronized BambuStudio commit:** `{{.Profile.BaseCommit}}`
+- **OrcaSlicer profile version:** {{.Previous}} to {{.Tree.Version}}
+
+This report shows the values that change for the user of a preset, with the inherited values.
+
+## Printers
+
+| Printer | New presets | Changed machines | Changed processes | Changed filaments | Details |
+|---|--:|--:|--:|--:|---|
+{{- range .Models}}
+| {{.Model}} | {{len .New}} | {{.Machines}} | {{.Prints}} | {{.Filament}} | `{{file .Model}}.md` |
+{{- end}}
+{{range .Excluded}}
+- **{{.Model}} is not included** ({{.Documents}} presets). {{.Reason}}
+{{- end}}
+{{range .Removed}}
+- **`{{.Name}}` is removed.** {{.Reason}} User presets change to `{{.Replacement}}`.
+{{- end}}
+
+## Conflicts
+
+The two slicers changed these values after the last synchronization.
+
+{{if .Conflicts -}}
+| Setting | Presets | Before | OrcaSlicer | BambuStudio | Result | Reason |
+|---|---|---|---|---|---|---|
+{{- range .Conflicts}}
+| `{{.Setting}}` | {{names .Presets}} | {{any .Base}} | {{any .Target}} | {{any .Source}} | {{.Outcome}} | {{.Reason}} |
+{{- end}}
+{{range .Conflicts}}{{if isText (text .Target) (text .Source)}}
+<details><summary><code>{{.Setting}}</code>: OrcaSlicer to BambuStudio</summary>
+
+```diff
+{{diff (text .Target) (text .Source)}}```
+
+</details>
+{{end}}{{end}}
+{{- else}}None.{{end}}
+
+`kept.md` has the {{len .KeptEdits}} different edits of OrcaSlicer that this synchronization keeps.
+{{if .Pinned}}
+## Pinned values
+
+One slicer moved these settings between a preset and its parent. The preset now has the value itself.
+
+| Preset | Setting |
+|---|---|
+{{- range .Pinned}}
+| {{.Preset.Name}} | `{{.Setting}}` |
+{{- end}}
+{{end}}
+## Settings that OrcaSlicer does not have
+
+| Setting | Presets | Reason |
+|---|--:|---|
+{{- range .Skipped}}
+| `{{.Setting}}` | {{.Presets}} | {{.Reason}} |
+{{- end}}

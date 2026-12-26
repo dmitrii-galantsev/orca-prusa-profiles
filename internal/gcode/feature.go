@@ -36,6 +36,7 @@ var featuresByLabel = map[string]Feature{
 	"Sparse infill":              FeatureSparseInfill,
 	"Solid infill":               FeatureSolidInfill,
 	"Internal solid infill":      FeatureSolidInfill,
+	"Floating vertical shell":    FeatureSolidInfill,
 	"Bottom surface":             FeatureBottomSurface,
 	"Top solid infill":           FeatureTopSurface,
 	"Top surface":                FeatureTopSurface,

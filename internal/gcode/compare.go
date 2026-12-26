@@ -110,6 +110,10 @@ func (t Tolerance) differences(reference, candidate Report) []Difference {
 		if expected.value == 0 && actual == 0 {
 			continue
 		}
+		// BambuStudio does not report this time.
+		if expected.metric == MetricFirstLayerTime && (expected.value == 0 || actual == 0) {
+			continue
+		}
 		relative := relativeDifference(expected.value, actual)
 		differences = append(differences, Difference{
 			Scope: expected.scope, Subject: expected.subject, Metric: expected.metric,
